@@ -78,6 +78,8 @@ def handle_map(data):
     except UnicodeDecodeError:
         return
     if len(names) == 4 and all(n in BUTTONS for n in names):
+        if names == button_map:
+            return  # reenvio repetido do app; nada a fazer
         button_map = names
         last_state = None  # força reaplicar com o novo mapa
         print(
