@@ -37,8 +37,6 @@ O servidor usa `vgamepad` para criar o controle Xbox virtual. Se o controle não
 3. Para compilar um APK de depuração, use **Build > Build APK(s)**. O arquivo normalmente fica em `app/build/outputs/apk/debug/app-debug.apk`.
 4. Instale esse APK no celular e permita a instalação da fonte escolhida, se o Android solicitar.
 
-O projeto não inclui uma chave nem configuração de assinatura de release. Um APK release sem assinatura não está pronto para distribuição. Para publicar uma versão assinada, configure sua própria chave de assinatura fora do repositório; não inclua o arquivo de chave nem senhas no Git.
-
 ## Uso
 
 1. Conecte o PC e o celular à mesma rede Wi-Fi.
