@@ -57,6 +57,8 @@ private const val MAX_ANGLE = 90f      // graus de giro do celular = esterço to
 private const val DEADZONE = 1.0f      // graus
 private const val ALPHA = 0.20f        // low-pass: menor = mais suave, maior = mais rápido
 private const val PERIOD_NS = 16_666_667L // 60 Hz
+private const val MAP_REPEATS = 5      // quantas vezes reenviar o MAP| (UDP pode perder)
+private const val MAP_EVERY_TICKS = 6  // 6 ticks de 60 Hz = ~100 ms
 
 class ControlState {
     @Volatile var angle = 0f
@@ -199,7 +201,8 @@ class MainActivity : Activity(), SensorEventListener {
     private lateinit var etPort: EditText
     private lateinit var btnConn: Button
     private lateinit var btnMap: Button
-    private var buttonMapping = arrayOf("RB", "LB", "Y", "B")
+    @Volatile private var buttonMapping = arrayOf("RB", "LB", "Y", "B")
+    @Volatile private var mapRepeats = 0
     private val mappingOptions = arrayOf("A", "B", "X", "Y", "LB", "RB", "LS", "RS")
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var sendJob: Job? = null
@@ -305,19 +308,7 @@ class MainActivity : Activity(), SensorEventListener {
                     .putString("map_horn", buttonMapping[3])
                     .apply()
                 Toast.makeText(this, "Mapeamento salvo", Toast.LENGTH_SHORT).show()
-                if (sendJob?.isActive == true) {
-                    val ip = etIp.text.toString().trim()
-                    val port = etPort.text.toString().toIntOrNull()
-                    if (ip.isNotEmpty() && port != null) {
-                        ioScope.launch {
-                            try {
-                                DatagramSocket().use { sock ->
-                                    sendMapping(sock, InetAddress.getByName(ip), port, buttonMapping.copyOf())
-                                }
-                            } catch (_: Exception) { }
-                        }
-                    }
-                }
+                mapRepeats = MAP_REPEATS // o sender reenvia o MAP| sozinho enquanto conectado
             }
             .setNegativeButton("Cancelar", null)
             .show()
@@ -387,11 +378,17 @@ class MainActivity : Activity(), SensorEventListener {
         try {
             val addr = InetAddress.getByName(ip)
             DatagramSocket().use { sock ->
-                sendMapping(sock, addr, port, buttonMapping.copyOf())
+                mapRepeats = MAP_REPEATS
                 val buf = ByteArray(64)
                 val pkt = DatagramPacket(buf, buf.size, addr, port)
                 var next = System.nanoTime()
+                var tick = 0
                 while (currentCoroutineContext().isActive) {
+                    if (mapRepeats > 0 && tick == 0) {
+                        mapRepeats--
+                        try { sendMapping(sock, addr, port, buttonMapping) } catch (_: IOException) { }
+                    }
+                    tick = (tick + 1) % MAP_EVERY_TICKS
                     pkt.length = encode(buf)
                     try { sock.send(pkt) } catch (_: IOException) { /* rede caiu: tenta de novo */ }
                     next += PERIOD_NS
