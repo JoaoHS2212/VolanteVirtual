@@ -57,10 +57,6 @@ O endereço IP, a porta e o mapeamento dos botões são guardados localmente pel
 - **O app não responde à inclinação:** confirme que o dispositivo tem acelerômetro e toque em **CALIBRAR** para redefinir o centro.
 - **O jogo não reconhece os comandos:** confirme que o jogo aceita controles Xbox/XInput e que o mapeamento escolhido corresponde aos comandos desejados.
 
-## Licença
-
-Este repositório não especifica uma licença. É necessário decidir uma licença antes de conceder direitos de cópia, modificação ou redistribuição.
-
 ## Créditos
 
 EU e Claude.
