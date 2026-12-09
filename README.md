@@ -63,4 +63,10 @@ Este repositório não especifica uma licença. É necessário decidir uma licen
 
 ## Créditos
 
+EU e Claude.
+
+## Informações
+
+Se estiver com dúvidas ou algum problema, pode me chamar no Discord! Meu nick é joao.hs2
+
 Este projeto foi desenvolvido com auxílio de inteligência artificial (IA).
