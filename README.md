@@ -1,66 +1,71 @@
 # Volante Virtual
 
-O Volante Virtual transforma um celular Android em um volante e controles virtuais para jogos de PC. O aplicativo lê a inclinação do aparelho e os toques na tela e envia os comandos pela rede local ao `server.py`, que os converte em um controle Xbox virtual.
-
-O projeto mantém os controles e o protocolo UDP existentes. O aplicativo transmite ângulo, acelerador, freio, marchas, freio de mão e buzina a aproximadamente 60 Hz. O mapeamento inicial do controle virtual é: Marcha + = RB, Marcha - = LB, Freio de mão = Y e Buzina = B. Os quatro comandos podem ser remapeados no aplicativo para A, B, X, Y, LB, RB, LS ou RS; a configuração fica salva no celular.
+Transforma um celular Android em volante e controles para jogos de PC. O app lê a inclinação (acelerômetro) e os toques e envia por UDP (~60 Hz) ao `server.py`, que cria um controle Xbox 360 virtual no Windows.
 
 ## Requisitos
 
-- Celular Android com Android 8.0 (API 26) ou superior e acelerômetro.
-- Computador Windows conectado à mesma rede local do celular.
-- Python 3 e o pacote `vgamepad` no computador. O `vgamepad` também depende do driver de controle virtual compatível instalado no Windows.
-- Android Studio e Android SDK para compilar o aplicativo. O projeto configura compile/target SDK 37.
+- Android 8.0 (API 26) ou superior com acelerômetro.
+- Windows na mesma rede do celular (Wi-Fi ou ancoragem USB).
+- Python 3, `vgamepad` e o driver ViGEmBus.
+- Para compilar o app: Android Studio atualizado (compile/target SDK 37).
 
-## Configuração do servidor no PC
+## Servidor no PC
 
-1. Instale o Python 3, se necessário.
-2. Na pasta do projeto, instale a dependência:
+1. Instale o Python 3 (marque "Add to PATH").
+2. Na pasta do projeto, instale as dependências:
 
    ```powershell
-   py -m pip install vgamepad
+   py -m pip install -r requirements.txt
    ```
 
-3. Execute o servidor:
+   O `vgamepad` depende do driver ViGEmBus. Se o driver não estiver instalado, instale-o manualmente em https://github.com/nefarius/ViGEmBus/releases e reinicie o PC.
+3. Se o Windows Firewall bloquear a conexão, permita UDP na porta `5555` em rede privada. No PowerShell como administrador:
+
+   ```powershell
+   netsh advfirewall firewall add rule name="Volante UDP" dir=in action=allow protocol=UDP localport=5555 profile=private
+   ```
+4. Rode o servidor:
 
    ```powershell
    py server.py
    ```
 
-4. O servidor escuta na porta UDP `5555` em todas as interfaces e imprime os endereços IP detectados. Se o Windows Firewall solicitar, permita a comunicação em uma rede privada confiável. Não encaminhe essa porta para a Internet.
+   O terminal mostra o IP do PC. O servidor aceita o primeiro celular que enviar um pacote e libera a conexão após 0,5 s sem sinal. **Não encaminhe a porta 5555 para a Internet.**
 
-O servidor usa `vgamepad` para criar o controle Xbox virtual. Se o controle não aparecer no Windows, confira se o driver virtual exigido pelo `vgamepad` está instalado e funcionando.
+## App no celular
 
-## Instalação e compilação do aplicativo
+1. Abra a pasta do projeto no Android Studio e aguarde a sincronização do Gradle.
+2. Use **Build > Build APK(s)**. O APK de depuração fica em `app/build/outputs/apk/debug/app-debug.apk`.
+3. Instale no celular e permita a instalação da fonte escolhida, se solicitado.
 
-1. Abra a pasta raiz deste repositório no Android Studio.
-2. Aguarde a sincronização do Gradle e instale os componentes do Android SDK solicitados pelo IDE.
-3. Para compilar um APK de depuração, use **Build > Build APK(s)**. O arquivo normalmente fica em `app/build/outputs/apk/debug/app-debug.apk`.
-4. Instale esse APK no celular e permita a instalação da fonte escolhida, se o Android solicitar.
+O projeto não inclui chave de assinatura. Para gerar um release assinado, use sua própria chave fora do repositório.
 
 ## Uso
 
-1. Conecte o PC e o celular à mesma rede Wi-Fi.
-2. Inicie `server.py` no PC e anote o IP local exibido no terminal.
-3. Abra o Volante Virtual no celular, informe o IP local do PC e a porta `5555` e toque em **Conectar**. O campo de IP começa preenchido com `192.168.0.10`; substitua-o pelo endereço mostrado pelo servidor, se for diferente.
-4. Segure o celular na orientação horizontal e incline-o para dirigir. Use as áreas **ACELERA**, **FREIO**, **MARCHA +**, **MARCHA -**, **FREIO MÃO** e **BUZINA** na tela. **CALIBRAR** define a inclinação atual como centro do volante.
-5. Para alterar os botões do controle Xbox virtual, toque em **Mapear botões**, selecione cada comando e toque em **Salvar**. A configuração é enviada ao servidor quando conectado.
+1. Conecte PC e celular à mesma rede Wi-Fi. Para usar USB, conecte o cabo e ative **Ancoragem USB** no celular; use o IP do adaptador mostrado pelo servidor ou por `ipconfig`.
+2. Rode `server.py` e anote o IP exibido.
+3. No app, digite o IP e a porta `5555` e toque em **Conectar**.
+4. Segure o celular na horizontal e incline para dirigir. Use **ACELERA**, **FREIO**, **MARCHA +/-**, **FREIO MÃO** e **BUZINA**. **CALIBRAR** define o centro do volante.
+5. **Mapear botões** permite trocar Marcha +, Marcha -, Freio de mão e Buzina entre A, B, X, Y, LB, RB, LS e RS. O padrão é RB, LB, Y e B. O mapa é salvo no celular e enviado ao servidor ao conectar; se alterado enquanto conectado, é enviado imediatamente.
 6. Toque em **Desconectar** ao terminar.
 
-O endereço IP, a porta e o mapeamento dos botões são guardados localmente pelo aplicativo. O protocolo de controle e o mapeamento configurável são implementados pelo `server.py` incluído neste repositório; use essa versão atualizada junto ao aplicativo.
+## Protocolo UDP
+
+- Controle: `ANGULO|ACEL|FREIO|UP|DOWN|EXTRAS` (inteiros: ângulo -1000..1000, pedais 0..1000, UP/DOWN 0/1; EXTRAS bit 0 = freio de mão, bit 1 = buzina).
+- Mapeamento: `MAP|b1|b2|b3|b4`.
 
 ## Solução de problemas
 
-- **O celular não conecta:** confirme que os dois dispositivos estão na mesma rede, que o IP informado é o endereço local do PC e que o firewall permite UDP na porta `5555` em rede privada.
-- **O controle virtual não aparece:** confira a instalação do `vgamepad` e do driver virtual necessário no Windows.
-- **O app não responde à inclinação:** confirme que o dispositivo tem acelerômetro e toque em **CALIBRAR** para redefinir o centro.
-- **O jogo não reconhece os comandos:** confirme que o jogo aceita controles Xbox/XInput e que o mapeamento escolhido corresponde aos comandos desejados.
+- **Não conecta:** confirme que os dispositivos estão na mesma rede, que o IP está correto e que o firewall permite UDP 5555 em rede privada.
+- **Controle não aparece no Windows:** instale ou reinstale o ViGEmBus e reinicie o PC.
+- **Não responde à inclinação:** confirme que o celular tem acelerômetro e toque em **CALIBRAR**.
+- **O jogo não reconhece:** o jogo precisa aceitar controles Xbox/XInput.
+- **Outro celular não conecta:** o servidor permanece com o primeiro celular até ficar 0,5 s sem sinal; aguarde ou reinicie o servidor.
+
+## Licença
+
+MIT — veja o arquivo `LICENSE`.
 
 ## Créditos
 
-EU e Claude.
-
-## Informações
-
-Se estiver com dúvidas ou algum problema, pode me chamar no Discord! Meu nick é joao.hs2
-
-Este projeto foi desenvolvido com auxílio de inteligência artificial (IA).
+Criado por JoaoHS2212 com auxílio de IA (Claude). Dúvidas: Discord `joao.hs2`.
